@@ -1,7 +1,6 @@
 import abc
 from dataclasses import dataclass
-from typing import Any, List
-
+from typing import Any, List, Optional
 
 @dataclass
 class ProviderMessage:
@@ -24,7 +23,7 @@ class MessageProvider(abc.ABC):
         pass
 
     @abc.abstractmethod
-    async def fetch_history(self, chat_id: str, limit: int = 100) -> List[ProviderMessage]:
+    async def fetch_history(self, chat_id: str, limit: Optional[int] = 100) -> List[ProviderMessage]:
         pass
 
 
@@ -32,7 +31,7 @@ class LLMProvider(abc.ABC):
     """Интерфейс для языковых моделей (OpenAI, Claude, Llama)"""
 
     @abc.abstractmethod
-    async def generate_response(self, prompt: str, context: str | None = None) -> str:
+    async def generate_response(self, prompt: str, context: Optional[str] = None) -> str:
         pass
 
 

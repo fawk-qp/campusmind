@@ -15,7 +15,7 @@ from app.providers.vector.in_memory import InMemoryVectorStore
 from app.repositories.chat import ChatRepository
 from app.repositories.message import MessageRepository
 from app.repositories.user import UserRepository
-from app.repositories.category import CategoryRepository  # <--- Добавленный импорт
+from app.repositories.category import CategoryRepository
 
 # Сервисы
 from app.services.ingestion import IngestionService
@@ -50,25 +50,6 @@ async def get_category_repository(
     return CategoryRepository(db)
 
 
-# ЕДИНАЯ функция для IngestionService без задвоений
-async def get_telegram_ingestion_service(
-    user_repo: UserRepository = Depends(get_user_repository),
-    chat_repo: ChatRepository = Depends(get_chat_repository),
-    message_repo: MessageRepository = Depends(get_message_repository),
-    category_repo: CategoryRepository = Depends(get_category_repository),
-) -> IngestionService:
-    """Создает IngestionService, внедряя TelegramProvider и репозитории БД, включая AI-категории."""
-    telegram_provider = TelegramProvider()
-    return IngestionService(
-        provider=telegram_provider,
-        user_repo=user_repo,
-        chat_repo=chat_repo,
-        message_repo=message_repo,
-        category_repo=category_repo,
-        source_name="telegram",
-    )
-
-
 # --- Зависимости для RAG ---
 
 async def get_embedding_provider() -> DeterministicMockEmbeddingProvider:
@@ -84,12 +65,32 @@ async def get_rag_service(
     message_repo: MessageRepository = Depends(get_message_repository),
     embedding_provider: DeterministicMockEmbeddingProvider = Depends(get_embedding_provider),
     vector_store: InMemoryVectorStore = Depends(get_vector_store),
-    # Исправили ожидаемый тип, чтобы не было конфликтов с Pylance
     llm_provider: GeminiLLMProvider = Depends(get_llm_provider),
 ) -> RAGService:
     return RAGService(
         embedding_provider=embedding_provider,
         vector_store=vector_store,
-        message_repo=message_repo,
+        message_repo=message_repo,  # Исправлена опечатка (убрана русская ф)
         llm_provider=llm_provider,
+    )
+
+
+# ЕДИНАЯ функция для IngestionService с поддержкой авто-индексации
+async def get_telegram_ingestion_service(
+    user_repo: UserRepository = Depends(get_user_repository),
+    chat_repo: ChatRepository = Depends(get_chat_repository),
+    message_repo: MessageRepository = Depends(get_message_repository),
+    category_repo: CategoryRepository = Depends(get_category_repository),
+    rag_service: RAGService = Depends(get_rag_service),  # 👈 Добавили зависимость RAG
+) -> IngestionService:
+    """Создает IngestionService, внедряя TelegramProvider, репозитории и RAG для авто-индексации."""
+    telegram_provider = TelegramProvider()
+    return IngestionService(
+        provider=telegram_provider,
+        user_repo=user_repo,
+        chat_repo=chat_repo,
+        message_repo=message_repo,
+        category_repo=category_repo,
+        rag_service=rag_service,  # 👈 Передаем в сервис
+        source_name="telegram",
     )

@@ -1,5 +1,5 @@
 import logging
-from typing import List
+from typing import List, Optional
 import asyncio
 
 from app.db.models.domain import Chat, Message, User
@@ -7,10 +7,9 @@ from app.providers.interfaces import MessageProvider
 from app.repositories.chat import ChatRepository
 from app.repositories.message import MessageRepository
 from app.repositories.user import UserRepository
-
-# НОВЫЕ ИМПОРТЫ
 from app.repositories.category import CategoryRepository
 from app.services.ai_processor import MessageAIProcessor
+from app.services.rag import RAGService  # 👈 Импортируем RAG-сервис
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +22,8 @@ class IngestionService:
         user_repo: UserRepository,
         chat_repo: ChatRepository,
         message_repo: MessageRepository,
-        category_repo: CategoryRepository, # НОВЫЙ РЕПОЗИТОРИЙ
+        category_repo: CategoryRepository,
+        rag_service: RAGService,  # 👈 Принимаем RAG-сервис
         source_name: str = "telegram",
     ) -> None:
         self.provider = provider
@@ -31,13 +31,14 @@ class IngestionService:
         self.chat_repo = chat_repo
         self.message_repo = message_repo
         self.category_repo = category_repo
+        self.rag_service = rag_service  # 👈 Сохраняем в поле класса
         self.source_name = source_name
         
         # 🧠 Инициализируем наш AI-Мозг
         self.ai_processor = MessageAIProcessor()
 
-    async def sync_chat_history(self, chat_id: str, limit: int = 100) -> int:
-        logger.info(f"Starting AI sync for chat {chat_id} via {self.source_name} (limit={limit})")
+    async def sync_chat_history(self, chat_id: str, limit: Optional[int] = None) -> int:
+        logger.info(f"Starting AI sync for chat {chat_id} via {self.source_name} (limit={limit if limit else 'ALL'})")
 
         # 1. Получаем сообщения от провайдера
         provider_messages = await self.provider.fetch_history(chat_id, limit=limit)
@@ -53,8 +54,8 @@ class IngestionService:
                 title=f"Chat {chat_id}",
             )
 
-        # Выгружаем существующие ID ДО цикла, чтобы не тратить API лимиты на дубликаты
-        existing_messages = await self.message_repo.get_by_chat(chat.id, limit=1000)
+        # Выгружаем ВСЕ существующие ID ДО цикла, чтобы не тратить API лимиты на дубликаты
+        existing_messages = await self.message_repo.get_by_chat(chat.id, limit=None)
         existing_ids = {m.source_id for m in existing_messages}
 
         saved_count = 0
@@ -94,4 +95,13 @@ class IngestionService:
             saved_count += 1
 
         logger.info(f"Successfully synced and categorized {saved_count} new messages!")
+
+        # 🧠 6. АВТОМАТИЧЕСКАЯ ИНДЕКСАЦИЯ ДЛЯ RAG
+        try:
+            logger.info(f"🔄 Автоматический запуск индексации чата {chat.id} для ИИ...")
+            indexed_chunks = await self.rag_service.index_chat_history(chat.id)
+            logger.info(f"✨ Чат успешно проиндексирован! Создано чанков: {indexed_chunks}")
+        except Exception as e:
+            logger.error(f"⚠️ Ошибка при авто-индексации чата: {e}")
+
         return saved_count

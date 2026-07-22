@@ -1,5 +1,5 @@
 import uuid
-from typing import Sequence
+from typing import Sequence, Optional
 from sqlalchemy import select
 from app.db.models.domain import Message
 from app.repositories.base import BaseRepository
@@ -11,7 +11,7 @@ class MessageRepository(BaseRepository[Message]):
         super().__init__(Message, session)
 
     async def get_by_chat(
-        self, chat_id: uuid.UUID, limit: int = 100, offset: int = 0
+        self, chat_id: uuid.UUID, limit: Optional[int] = 100, offset: int = 0
     ) -> Sequence[Message]:
         stmt = (
             select(Message)

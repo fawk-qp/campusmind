@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
@@ -7,18 +8,16 @@ from app.repositories.chat import ChatRepository
 
 router = APIRouter()
 
-
 class SyncResponse(BaseModel):
     chat_id: str             # Внешний ID (@channel)
     internal_chat_uuid: str  # Наш внутренний UUID из БД
     synced_messages: int
     status: str
 
-
 @router.post("/telegram/sync", response_model=SyncResponse)
 async def sync_telegram_chat(
     chat_id: str = Query(..., description="ID или username Telegram чата (@channel)"),
-    limit: int = Query(100, ge=1, le=1000, description="Количество сообщений"),
+    limit: Optional[int] = Query(None, description="Количество сообщений. Если не указано — выгрузит всю историю."),
     ingestion_service: IngestionService = Depends(get_telegram_ingestion_service),
     chat_repo: ChatRepository = Depends(get_chat_repository),
 ) -> SyncResponse:
