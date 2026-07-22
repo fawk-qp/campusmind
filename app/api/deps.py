@@ -2,6 +2,7 @@ from typing import AsyncGenerator
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.providers.llm.mock import DummyLLMProvider
+from app.providers.llm.gemini import GeminiLLMProvider
 
 from app.db.session import get_db_session
 from app.providers.telegram.client import TelegramProvider
@@ -64,8 +65,8 @@ async def get_embedding_provider() -> DeterministicMockEmbeddingProvider:
 async def get_vector_store() -> InMemoryVectorStore:
     return _global_vector_store
 
-async def get_llm_provider() -> DummyLLMProvider:
-    return DummyLLMProvider()
+async def get_llm_provider() -> GeminiLLMProvider:
+    return GeminiLLMProvider()
 
 async def get_rag_service(
     message_repo: MessageRepository = Depends(get_message_repository),

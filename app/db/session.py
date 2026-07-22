@@ -2,6 +2,7 @@ from collections.abc import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from app.core.config import settings
 
+# Асинхронный движок для PostgreSQL
 engine = create_async_engine(
     settings.async_database_url,
     pool_pre_ping=True,

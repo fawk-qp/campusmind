@@ -8,7 +8,7 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
     )
-
+    GEMINI_API_KEY: str | None = None
     PROJECT_NAME: str = "CampusMind"
     DEBUG: bool = False
     API_V1_STR: str = "/api/v1"
