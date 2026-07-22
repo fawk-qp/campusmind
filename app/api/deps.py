@@ -1,19 +1,24 @@
 from typing import AsyncGenerator
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.providers.llm.mock import DummyLLMProvider
-from app.providers.llm.gemini import GeminiLLMProvider
 
 from app.db.session import get_db_session
+
+# Провайдеры
+from app.providers.llm.mock import DummyLLMProvider
+from app.providers.llm.gemini import GeminiLLMProvider
 from app.providers.telegram.client import TelegramProvider
+from app.providers.embeddings.mock import DeterministicMockEmbeddingProvider
+from app.providers.vector.in_memory import InMemoryVectorStore
+
+# Репозитории
 from app.repositories.chat import ChatRepository
 from app.repositories.message import MessageRepository
 from app.repositories.user import UserRepository
-from app.services.ingestion import IngestionService
+from app.repositories.category import CategoryRepository  # <--- Добавленный импорт
 
-# Импорты для RAG (Коммит 4)
-from app.providers.embeddings.mock import DeterministicMockEmbeddingProvider
-from app.providers.vector.in_memory import InMemoryVectorStore
+# Сервисы
+from app.services.ingestion import IngestionService
 from app.services.rag import RAGService
 
 # Глобальный singleton для in-memory вектора на время работы приложения
@@ -38,30 +43,37 @@ async def get_message_repository(
     return MessageRepository(db)
 
 
+# Зависимость для репозитория категорий (папок)
+async def get_category_repository(
+    db: AsyncSession = Depends(get_db_session)
+) -> CategoryRepository:
+    return CategoryRepository(db)
+
+
+# ЕДИНАЯ функция для IngestionService без задвоений
 async def get_telegram_ingestion_service(
     user_repo: UserRepository = Depends(get_user_repository),
     chat_repo: ChatRepository = Depends(get_chat_repository),
     message_repo: MessageRepository = Depends(get_message_repository),
+    category_repo: CategoryRepository = Depends(get_category_repository),
 ) -> IngestionService:
-    """Создает IngestionService, внедряя TelegramProvider и репозитории БД."""
+    """Создает IngestionService, внедряя TelegramProvider и репозитории БД, включая AI-категории."""
     telegram_provider = TelegramProvider()
     return IngestionService(
         provider=telegram_provider,
         user_repo=user_repo,
         chat_repo=chat_repo,
         message_repo=message_repo,
+        category_repo=category_repo,
         source_name="telegram",
     )
 
 
 # --- Зависимости для RAG ---
 
-# --- Зависимости для RAG ---
-
 async def get_embedding_provider() -> DeterministicMockEmbeddingProvider:
     return DeterministicMockEmbeddingProvider()
 
-# Вот эта функция у тебя случайно удалилась:
 async def get_vector_store() -> InMemoryVectorStore:
     return _global_vector_store
 
@@ -72,7 +84,8 @@ async def get_rag_service(
     message_repo: MessageRepository = Depends(get_message_repository),
     embedding_provider: DeterministicMockEmbeddingProvider = Depends(get_embedding_provider),
     vector_store: InMemoryVectorStore = Depends(get_vector_store),
-    llm_provider: DummyLLMProvider = Depends(get_llm_provider),
+    # Исправили ожидаемый тип, чтобы не было конфликтов с Pylance
+    llm_provider: GeminiLLMProvider = Depends(get_llm_provider),
 ) -> RAGService:
     return RAGService(
         embedding_provider=embedding_provider,
