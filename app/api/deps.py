@@ -1,6 +1,7 @@
 from typing import AsyncGenerator
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.providers.llm.mock import DummyLLMProvider
 
 from app.db.session import get_db_session
 from app.providers.telegram.client import TelegramProvider
@@ -54,21 +55,27 @@ async def get_telegram_ingestion_service(
 
 # --- Зависимости для RAG ---
 
+# --- Зависимости для RAG ---
+
 async def get_embedding_provider() -> DeterministicMockEmbeddingProvider:
     return DeterministicMockEmbeddingProvider()
 
-
+# Вот эта функция у тебя случайно удалилась:
 async def get_vector_store() -> InMemoryVectorStore:
     return _global_vector_store
 
+async def get_llm_provider() -> DummyLLMProvider:
+    return DummyLLMProvider()
 
 async def get_rag_service(
     message_repo: MessageRepository = Depends(get_message_repository),
     embedding_provider: DeterministicMockEmbeddingProvider = Depends(get_embedding_provider),
     vector_store: InMemoryVectorStore = Depends(get_vector_store),
+    llm_provider: DummyLLMProvider = Depends(get_llm_provider),
 ) -> RAGService:
     return RAGService(
         embedding_provider=embedding_provider,
         vector_store=vector_store,
         message_repo=message_repo,
+        llm_provider=llm_provider,
     )
