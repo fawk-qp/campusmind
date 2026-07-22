@@ -26,7 +26,7 @@ class TelegramProvider(MessageProvider):
 
     async def disconnect(self) -> None:
         if self.client.is_connected():
-            await self.client.disconnect()
+            await self.client.disconnect()  # type: ignore
 
     async def fetch_history(self, chat_id: str, limit: int = 100) -> List[ProviderMessage]:
         await self.connect()

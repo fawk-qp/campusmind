@@ -1,3 +1,4 @@
+from typing import AsyncGenerator
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,6 +8,14 @@ from app.repositories.chat import ChatRepository
 from app.repositories.message import MessageRepository
 from app.repositories.user import UserRepository
 from app.services.ingestion import IngestionService
+
+# Импорты для RAG (Коммит 4)
+from app.providers.embeddings.mock import DeterministicMockEmbeddingProvider
+from app.providers.vector.in_memory import InMemoryVectorStore
+from app.services.rag import RAGService
+
+# Глобальный singleton для in-memory вектора на время работы приложения
+_global_vector_store = InMemoryVectorStore()
 
 
 async def get_user_repository(
@@ -40,4 +49,26 @@ async def get_telegram_ingestion_service(
         chat_repo=chat_repo,
         message_repo=message_repo,
         source_name="telegram",
+    )
+
+
+# --- Зависимости для RAG ---
+
+async def get_embedding_provider() -> DeterministicMockEmbeddingProvider:
+    return DeterministicMockEmbeddingProvider()
+
+
+async def get_vector_store() -> InMemoryVectorStore:
+    return _global_vector_store
+
+
+async def get_rag_service(
+    message_repo: MessageRepository = Depends(get_message_repository),
+    embedding_provider: DeterministicMockEmbeddingProvider = Depends(get_embedding_provider),
+    vector_store: InMemoryVectorStore = Depends(get_vector_store),
+) -> RAGService:
+    return RAGService(
+        embedding_provider=embedding_provider,
+        vector_store=vector_store,
+        message_repo=message_repo,
     )
