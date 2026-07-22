@@ -15,6 +15,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: PostgresDsn
 
+    # Telegram Credentials
+    TELEGRAM_API_ID: int | None = None
+    TELEGRAM_API_HASH: str | None = None
+    TELEGRAM_SESSION_NAME: str = "campusmind_session"
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def async_database_url(self) -> str:
