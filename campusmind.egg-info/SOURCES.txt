@@ -1,6 +1,0 @@
-pyproject.toml
-campusmind.egg-info/PKG-INFO
-campusmind.egg-info/SOURCES.txt
-campusmind.egg-info/dependency_links.txt
-campusmind.egg-info/requires.txt
-campusmind.egg-info/top_level.txt

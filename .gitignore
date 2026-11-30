@@ -20,3 +20,4 @@ secure_tokens.json
 .idea/
 .vscode/
 *.swp
+campusmind.egg-info/
