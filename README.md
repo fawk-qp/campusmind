@@ -1,5 +1,7 @@
 # tg-study-rag
 
+[![CI](https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml/badge.svg)](https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml)
+
 > **Что это:** узкопрофильный парсер+поисковик по истории учебных Telegram-чатов — ИИ отвечает на вопросы по сохранённым сообщениям.
 > **Зачем:** превращает «мёртвую» историю переписки в базу знаний: сообщения фильтруются от флуда, чанкуются, индексируются в векторном хранилище и используются как контекст для LLM.
 > **Как запустить:** `docker compose up -d` (PostgreSQL) → `cp .env.example .env` → `alembic upgrade head` → `uvicorn app.main:app` + `cd frontend && npm run dev`.
