@@ -9,6 +9,13 @@ venv/
 # Environment
 .env
 
+# Secrets / sessions — never commit
+*.session
+*.session-journal
+*.session.*
+secure_tokens.json
+.secure_tokens.json
+
 # IDE
 .idea/
 .vscode/
