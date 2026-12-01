@@ -40,6 +40,11 @@ jobs:
             echo "No tests found - skipping"
           fi
 
+      - name: Offline CLI smoke tests
+        run: |
+          python scripts/search_cli.py --dry-run
+          python scripts/search_cli.py --query "project proposal" --filter category=deadlines --limit 1
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15

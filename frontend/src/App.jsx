@@ -111,7 +111,7 @@ function App() {
   }
 
   // ==========================================
-  // Р­РљР РђРќ Р’РҐРћР”Рђ (РџРћРРЎРљ РџРћ Р¦Р•РќРўР РЈ, РќРђР”РџРРЎР¬ Р’Р«РЁР•)
+  // Р­РљР РђРќ Р’РҐРћР”Рђ (РџРћРРЎРљ РџРћ Р¦Р•РќРўР РЈ, РќРђР”РџРРЎР¬ Р’Р«РЁР•)
   // ==========================================
   if (!activeChat) {
     return (
@@ -171,12 +171,12 @@ function App() {
   }
 
   // ==========================================
-  // РћРЎРќРћР’РќРћР™ РРќРўР•Р Р¤Р•Р™РЎ (DASHBOARD)
+  // РћРЎРќРћР’РќРћР™ РРќРўР•Р Р¤Р•Р™РЎ (DASHBOARD)
   // ==========================================
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', display: 'flex', fontFamily: 'system-ui, -apple-system, sans-serif', color: '#1F2937', background: '#FFFFFF', boxSizing: 'border-box' }}>
       
-      {/* РЎРђР™Р”Р‘РђР  */}
+      {/* РЎРђР™Р”Р‘РђР  */}
       <div style={{ width: '320px', borderRight: '1px solid #F3F4F6', display: 'flex', flexDirection: 'column', background: '#F9FAFB', height: '100%', boxSizing: 'border-box' }}>
         <div style={{ padding: '24px', borderBottom: '1px solid #F3F4F6', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
@@ -240,7 +240,7 @@ function App() {
         </div>
       </div>
 
-      {/* Р РђР‘РћР§РђРЇ Р—РћРќРђ */}
+      {/* Р РђР‘РћР§РђРЇ Р—РћРќРђ */}
       <div style={{ flex: 1, padding: '40px', display: 'flex', flexDirection: 'column', overflowY: 'auto', background: '#FFFFFF', height: '100%', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: '800px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', flex: 1 }}>
           {selectedCategory ? (
@@ -250,7 +250,7 @@ function App() {
               </h2>
               <p style={{ color: '#6B7280', margin: '0 0 30px 0', fontSize: '14px' }}>{selectedCategory.description}</p>
 
-              {/* РЎРўР РћР“РђРЇ Р¤РћР РњРђ Р’РћРџР РћРЎРђ */}
+              {/* РЎРўР РћР“РђРЇ Р¤РћР РњРђ Р’РћРџР РћРЎРђ */}
               <div style={{ marginBottom: '30px' }}>
                 <form onSubmit={handleAskQuestion} style={{ 
                   display: 'flex', 

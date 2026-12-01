@@ -1,10 +1,14 @@
 """Tests for the offline corpus loader and search helpers used by the CLI."""
 
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
+from scripts import search_cli
 from scripts.search_cli import (
     DEFAULT_CORPUS,
     format_hit,
@@ -469,6 +473,180 @@ class FormatHitTests(unittest.TestCase):
         preview = format_hit(self.hit, rank=1)
         self.assertIn(self.payload["text"], preview)
         self.assertNotIn("...", preview)
+
+
+class _NoInput(io.StringIO):
+    """Fail the test if a non-interactive command attempts to read stdin."""
+
+    def readline(self, *args: object, **kwargs: object) -> str:
+        raise AssertionError("stdin must not be read")
+
+
+class CliTests(unittest.TestCase):
+    """Observable behavior of one-shot, dry-run, and interactive CLI modes."""
+
+    def invoke(
+        self, argv: list[str], stdin: str = "", *, forbid_stdin: bool = False
+    ) -> tuple[int, str, str]:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        input_stream = _NoInput() if forbid_stdin else io.StringIO(stdin)
+        with (
+            patch("sys.stdin", input_stream),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            result = search_cli.main(argv)
+        return result, stdout.getvalue(), stderr.getvalue()
+
+    def test_query_applies_filters_and_formats_a_chunk_preview(self) -> None:
+        result, stdout, stderr = self.invoke(
+            [
+                "--query",
+                "project proposal",
+                "--filter",
+                "category=DEADLINES",
+                "--limit",
+                "1",
+            ]
+        )
+
+        self.assertEqual(result, 0)
+        self.assertEqual(stderr, "")
+        self.assertIn("Query: project proposal", stdout)
+        self.assertIn("[1] cs101-deadline (score: 1.2500)", stdout)
+        self.assertIn("Submit the PDF", stdout)
+        self.assertIn("...", stdout)
+        self.assertIn("category: deadlines", stdout)
+        self.assertNotIn("coffee-after-class", stdout)
+
+    def test_full_query_output_does_not_truncate_chunk_text(self) -> None:
+        result, stdout, _ = self.invoke(
+            ["--query", "project proposal", "--limit", "1", "--full"]
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn("keep the repository link in the comments.", stdout)
+        self.assertNotIn("...", stdout)
+
+    def test_repeatable_queries_have_separate_result_sections(self) -> None:
+        result, stdout, _ = self.invoke(
+            ["--query", "office hours", "--query", "merit scholarship"]
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn("Query: office hours", stdout)
+        self.assertIn("cs101-office-hours", stdout)
+        self.assertIn("Query: merit scholarship", stdout)
+        self.assertIn("merit-scholarship", stdout)
+
+    def test_query_without_hits_is_a_successful_empty_search(self) -> None:
+        result, stdout, stderr = self.invoke(["--query", "zebra"])
+
+        self.assertEqual(result, 0)
+        self.assertIn("No matching chunks.", stdout)
+        self.assertEqual(stderr, "")
+
+    def test_dry_run_reports_filtered_counts_without_reading_stdin(self) -> None:
+        result, stdout, stderr = self.invoke(
+            ["--dry-run", "--filter", "chat_id=study-group-cs101"],
+            forbid_stdin=True,
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn("Corpus rows: 8", stdout)
+        self.assertIn("Rows after filters: 3", stdout)
+        self.assertIn("chat_id=study-group-cs101", stdout)
+        self.assertIn("Dry run complete; no search performed.", stdout)
+        self.assertEqual(stderr, "")
+
+    def test_filters_that_match_no_rows_return_an_error(self) -> None:
+        result, _, stderr = self.invoke(
+            ["--query", "project", "--filter", "category=missing"]
+        )
+
+        self.assertEqual(result, 2)
+        self.assertIn("No corpus rows match the active filters.", stderr)
+
+    def test_invalid_arguments_return_two_instead_of_raising_system_exit(self) -> None:
+        cases = [
+            [],
+            ["--query", "office", "--interactive"],
+            ["--query", "office", "--dry-run"],
+            ["--query", "   "],
+            ["--query", "..."],
+            ["--query", "office", "--limit", "0"],
+            ["--query", "office", "--min-score", "nan"],
+            ["--query", "office", "--filter", "broken"],
+            ["--unknown"],
+        ]
+
+        for argv in cases:
+            with self.subTest(argv=argv):
+                result, _, stderr = self.invoke(argv)
+                self.assertEqual(result, 2)
+                self.assertNotEqual(stderr, "")
+
+    def test_missing_corpus_is_an_actionable_error(self) -> None:
+        result, _, stderr = self.invoke(
+            ["--query", "office", "--corpus", "missing-demo-corpus.jsonl"]
+        )
+
+        self.assertEqual(result, 2)
+        self.assertIn("Corpus file not found", stderr)
+
+    def test_interactive_help_filter_full_limit_and_quit(self) -> None:
+        result, stdout, stderr = self.invoke(
+            ["--interactive"],
+            "help\n"
+            "filter category=deadlines\n"
+            "project proposal\n"
+            "filter\n"
+            "limit 1\n"
+            "full\n"
+            "project proposal\n"
+            "quit\n",
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn("Commands:", stdout)
+        self.assertIn("filter KEY=VALUE", stdout)
+        self.assertIn("Active filter: category=deadlines", stdout)
+        self.assertIn("Full chunk text enabled.", stdout)
+        self.assertIn("Result limit set to 1.", stdout)
+        self.assertIn("keep the repository link in the comments.", stdout)
+        self.assertIn("Goodbye.", stdout)
+        self.assertEqual(stderr, "")
+
+    def test_interactive_filter_clear_restores_corpus(self) -> None:
+        result, stdout, _ = self.invoke(
+            ["--interactive"],
+            "filter category=deadlines\nfilter clear\nfilter\noffice hours\nexit\n",
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn("All filters cleared.", stdout)
+        self.assertIn("Active filters: none", stdout)
+        self.assertIn("cs101-office-hours", stdout)
+
+    def test_interactive_errors_do_not_terminate_the_session(self) -> None:
+        result, stdout, stderr = self.invoke(
+            ["--interactive"],
+            "limit 0\nfilter invalid\nunknown=command\nlibrary\nquit\n",
+        )
+
+        self.assertEqual(result, 0)
+        self.assertIn("Error: limit must be a positive integer.", stdout)
+        self.assertIn("Error: Invalid filter", stdout)
+        self.assertIn("library-laptop-loans", stdout)
+        self.assertEqual(stderr, "")
+
+    def test_immediate_eof_exits_cleanly(self) -> None:
+        result, stdout, stderr = self.invoke(["--interactive"], "")
+
+        self.assertEqual(result, 0)
+        self.assertIn("Goodbye.", stdout)
+        self.assertEqual(stderr, "")
 
 
 if __name__ == "__main__":

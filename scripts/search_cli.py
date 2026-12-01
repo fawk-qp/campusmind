@@ -10,9 +10,11 @@ retrieval and not a substitute for the application's embedding pipeline.
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -324,3 +326,254 @@ def _format_metadata_value(value: Any) -> str:
     if isinstance(value, dict):
         return json.dumps(value, ensure_ascii=False, sort_keys=True)
     return str(value)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the offline CLI and return a process-compatible exit status."""
+    _configure_utf8_output()
+    parser = _build_parser()
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code or 0)
+
+    try:
+        if args.query is not None and any(not _tokenize(query) for query in args.query):
+            raise ValueError("query must contain at least one word character")
+        filters = parse_filters(args.filters)
+        rows = load_corpus(args.corpus)
+        filtered_rows = [row for row in rows if row_matches(row, filters)]
+    except (OSError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.dry_run:
+        print(f"Corpus: {args.corpus or DEFAULT_CORPUS}")
+        print(f"Corpus rows: {len(rows)}")
+        print(f"Rows after filters: {len(filtered_rows)}")
+        print(f"Filters: {_format_filters(filters)}")
+        print(f"Limit: {args.limit}")
+        print(f"Minimum score: {args.min_score:.4f}")
+        print(f"Full chunk text: {'enabled' if args.full else 'disabled'}")
+        print("Dry run complete; no search performed.")
+        return 0
+
+    if not filtered_rows:
+        print("Error: No corpus rows match the active filters.", file=sys.stderr)
+        return 2
+
+    if args.interactive:
+        return _run_interactive(rows, filters, args.limit, args.min_score, args.full)
+
+    for index, query in enumerate(args.query):
+        if index:
+            print()
+        _run_query(query, rows, filters, args.limit, args.min_score, args.full)
+    return 0
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Create the argument parser without reading configuration or credentials."""
+    parser = argparse.ArgumentParser(
+        description="Search a local JSONL chunk corpus with deterministic lexical ranking."
+    )
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument(
+        "--query",
+        action="append",
+        metavar="TEXT",
+        help="run one non-interactive search; repeat for multiple queries",
+    )
+    modes.add_argument(
+        "--interactive",
+        action="store_true",
+        help="start a local REPL; enter a query or 'help' for commands",
+    )
+    modes.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="load and filter the corpus, print its configuration, and exit",
+    )
+    parser.add_argument(
+        "--filter",
+        dest="filters",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="require case-insensitive metadata equality; repeat for AND semantics",
+    )
+    parser.add_argument("--corpus", type=Path, help=f"JSONL corpus (default: {DEFAULT_CORPUS})")
+    parser.add_argument("--limit", type=_positive_int, default=3, help="maximum hits (default: 3)")
+    parser.add_argument(
+        "--min-score",
+        type=_nonnegative_score,
+        default=0.0,
+        help="inclusive minimum lexical score (default: 0)",
+    )
+    parser.add_argument("--full", action="store_true", help="show complete chunk text")
+    return parser
+
+
+def _positive_int(value: str) -> int:
+    """Parse a strictly positive command-line integer."""
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a positive integer") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return parsed
+
+
+def _nonnegative_score(value: str) -> float:
+    """Parse a finite, nonnegative lexical score threshold."""
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a finite number greater than or equal to 0") from exc
+    if not math.isfinite(parsed) or parsed < 0:
+        raise argparse.ArgumentTypeError("must be a finite number greater than or equal to 0")
+    return parsed
+
+
+def _run_interactive(
+    rows: list[dict[str, Any]],
+    filters: dict[str, str],
+    limit: int,
+    min_score: float,
+    full: bool,
+) -> int:
+    """Run a deterministic, EOF-safe local search REPL."""
+    print("CampusMind offline lexical search. Enter 'help' for commands.")
+    while True:
+        try:
+            print("campusmind> ", end="", flush=True)
+            line = sys.stdin.readline()
+        except KeyboardInterrupt:
+            print("\nGoodbye.")
+            return 0
+        if line == "":
+            print("\nGoodbye.")
+            return 0
+
+        command = line.strip()
+        if not command:
+            continue
+        name, _, arguments = command.partition(" ")
+        name = name.casefold()
+        arguments = arguments.strip()
+
+        if name in {"quit", "exit"}:
+            print("Goodbye.")
+            return 0
+        if name == "help":
+            _print_interactive_help()
+            continue
+        if name == "full":
+            full = not full
+            print(f"Full chunk text {'enabled' if full else 'disabled'}.")
+            continue
+        if name == "limit":
+            try:
+                limit = _parse_interactive_limit(arguments)
+            except ValueError as exc:
+                print(f"Error: {exc}")
+            else:
+                print(f"Result limit set to {limit}.")
+            continue
+        if name == "filter":
+            _update_interactive_filters(filters, arguments)
+            continue
+
+        _run_query(command, rows, filters, limit, min_score, full)
+
+
+def _parse_interactive_limit(value: str) -> int:
+    """Validate a REPL limit without terminating the active session."""
+    try:
+        limit = int(value)
+    except ValueError as exc:
+        raise ValueError("limit must be a positive integer.") from exc
+    if limit < 1:
+        raise ValueError("limit must be a positive integer.")
+    return limit
+
+
+def _update_interactive_filters(filters: dict[str, str], arguments: str) -> None:
+    """Show, add, replace, or clear metadata filters in the active REPL."""
+    if not arguments:
+        if len(filters) == 1:
+            key, value = next(iter(filters.items()))
+            print(f"Active filter: {key}={value}")
+        else:
+            print(f"Active filters: {_format_filters(filters)}")
+        return
+    if arguments.casefold() == "clear":
+        filters.clear()
+        print("All filters cleared.")
+        return
+    try:
+        updated = parse_filters([arguments])
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        return
+    key, value = next(iter(updated.items()))
+    filters[key] = value
+    print(f"Active filter: {key}={value}")
+
+
+def _print_interactive_help() -> None:
+    """Display the complete, stable REPL command reference."""
+    print("Commands:")
+    print("  TEXT                 search the filtered local corpus")
+    print("  filter KEY=VALUE     add or replace a metadata filter")
+    print("  filter               show active filters")
+    print("  filter clear         remove all filters")
+    print("  limit N              set the maximum number of hits")
+    print("  full                 toggle complete chunk text")
+    print("  help                 show this command reference")
+    print("  quit | exit          leave interactive mode; EOF also exits")
+
+
+def _run_query(
+    query: str,
+    rows: list[dict[str, Any]],
+    filters: dict[str, str],
+    limit: int,
+    min_score: float,
+    full: bool,
+) -> None:
+    """Filter and rank one query, then print a readable result section."""
+    print(f"Query: {query}")
+    print(f"Filters: {_format_filters(filters)}")
+    filtered_rows = [row for row in rows if row_matches(row, filters)]
+    if not filtered_rows:
+        print("No corpus rows match the active filters.")
+        return
+    hits = rank_chunks(filtered_rows, query, limit=limit, min_score=min_score)
+    if not hits:
+        print("No matching chunks.")
+        return
+    print(f"Hits: {len(hits)}")
+    for rank, hit in enumerate(hits, start=1):
+        print()
+        print(format_hit(hit, rank=rank, full=full))
+
+
+def _format_filters(filters: dict[str, str]) -> str:
+    """Format active filters in insertion order without exposing corpus payloads."""
+    if not filters:
+        return "none"
+    return ", ".join(f"{key}={value}" for key, value in filters.items())
+
+
+def _configure_utf8_output() -> None:
+    """Use UTF-8 on configurable terminal streams; test captures need no changes."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
