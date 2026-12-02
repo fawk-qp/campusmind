@@ -1,10 +1,23 @@
-# CampusMind
+<p align="center">
+  <img src="./assets/banner.svg" alt="CampusMind — Async Telegram RAG Knowledge Platform" width="100%" />
+</p>
 
-[![CI](https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml/badge.svg)](https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fawk-qp/campusmind/ci.yml?branch=master&style=flat-square&label=CI&labelColor=090B10&color=34D399" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Python-3.12%2B-090B10?style=flat-square&labelColor=00F0FF&logo=python&logoColor=090B10" alt="Python 3.12+" />
+  <img src="https://img.shields.io/badge/FastAPI-asyncpg-090B10?style=flat-square&labelColor=8B5CF6&logo=fastapi&logoColor=FFFFFF" alt="FastAPI + asyncpg" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Alembic-090B10?style=flat-square&labelColor=8B5CF6&logo=postgresql&logoColor=FFFFFF" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/React%2019-Vite-090B10?style=flat-square&labelColor=E2E8F0&logo=react&logoColor=090B10" alt="React 19 + Vite" />
+  <img src="https://img.shields.io/badge/Offline%20CLI-58%20Pytest-090B10?style=flat-square&labelColor=FF2A85" alt="Offline CLI + 58 Pytest" />
+</p>
 
-CampusMind (`tg-study-rag`) turns saved study-group Telegram conversations into a searchable knowledge base. The application combines a FastAPI backend, PostgreSQL persistence, an in-memory vector store, optional OpenRouter-backed answers, and a React/Vite frontend.
+<p align="center">
+  <strong>CampusMind (<code>tg-study-rag</code>)</strong> turns saved study-group Telegram conversations into a searchable knowledge base — combining a FastAPI backend, PostgreSQL persistence, an in-memory vector store, optional OpenRouter-backed answers, a React/Vite frontend, and a zero-dependency offline search CLI.
+</p>
 
-The repository also includes a **standalone offline search CLI** for deterministic demonstrations. It uses only the Python standard library and requires no database, Telegram session, API key, or network access.
+<p align="center">
+  <img src="./assets/divider.svg" alt="" width="100%" />
+</p>
 
 ## Offline search CLI
 
@@ -67,6 +80,10 @@ Each nonblank JSONL line must be an object with a unique, nonempty string `id` a
 
 The CLI ranks unique query-token coverage case-insensitively and adds a `0.25` bonus for an exact contiguous multi-token phrase. Ties use ascending chunk IDs. This is deterministic **lexical demonstration ranking**, not the application's vector retrieval and not a semantic-search benchmark. Dry-run mode validates and filters only; it does not call an embedding model or any external service.
 
+<p align="center">
+  <img src="./assets/divider.svg" alt="" width="100%" />
+</p>
+
 ## Application architecture
 
 - `app/api/`: FastAPI routes and dependency wiring.
@@ -123,6 +140,10 @@ npm run dev
 ```
 
 Vite serves the development UI at `http://127.0.0.1:5173`. Build the production bundle with `npm run build`.
+
+<p align="center">
+  <img src="./assets/divider.svg" alt="" width="100%" />
+</p>
 
 ## Verification
 
