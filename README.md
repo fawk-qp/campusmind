@@ -3,158 +3,173 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fawk-qp/campusmind/ci.yml?branch=master&style=flat-square&label=CI&labelColor=090B10&color=34D399" alt="CI" /></a>
-  <img src="https://img.shields.io/badge/Python-3.12%2B-090B10?style=flat-square&labelColor=00F0FF&logo=python&logoColor=090B10" alt="Python 3.12+" />
-  <img src="https://img.shields.io/badge/FastAPI-asyncpg-090B10?style=flat-square&labelColor=8B5CF6&logo=fastapi&logoColor=FFFFFF" alt="FastAPI + asyncpg" />
-  <img src="https://img.shields.io/badge/PostgreSQL-Alembic-090B10?style=flat-square&labelColor=8B5CF6&logo=postgresql&logoColor=FFFFFF" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/React%2019-Vite-090B10?style=flat-square&labelColor=E2E8F0&logo=react&logoColor=090B10" alt="React 19 + Vite" />
-  <img src="https://img.shields.io/badge/Offline%20CLI-58%20Pytest-090B10?style=flat-square&labelColor=FF2A85" alt="Offline CLI + 58 Pytest" />
+  <a href="https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fawk-qp/campusmind/ci.yml?branch=master&style=flat-square&label=CI&labelColor=0D1117&color=161B22" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Python-3.12%2B-242933?style=flat-square&labelColor=0D1117&logo=python&logoColor=F2F4F8" alt="Python 3.12+" />
+  <img src="https://img.shields.io/badge/FastAPI-asyncpg-161B22?style=flat-square&labelColor=0D1117&logo=fastapi&logoColor=F2F4F8" alt="FastAPI + asyncpg" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Alembic-161B22?style=flat-square&labelColor=0D1117&logo=postgresql&logoColor=F2F4F8" alt="PostgreSQL 16 + Alembic" />
+  <img src="https://img.shields.io/badge/React%2019-Vite-161B22?style=flat-square&labelColor=0D1117&logo=react&logoColor=F2F4F8" alt="React 19 + Vite" />
+  <img src="https://img.shields.io/badge/Offline%20CLI-58%20Pytest-242933?style=flat-square&labelColor=0D1117" alt="Offline CLI + 58 Pytest" />
+  <img src="https://img.shields.io/badge/License-MIT-161B22?style=flat-square&labelColor=0D1117" alt="MIT License" />
 </p>
 
 <p align="center">
-  <strong>CampusMind (<code>tg-study-rag</code>)</strong> turns saved study-group Telegram conversations into a searchable knowledge base — combining a FastAPI backend, PostgreSQL persistence, an in-memory vector store, optional OpenRouter-backed answers, a React/Vite frontend, and a zero-dependency offline search CLI.
+  <strong>CampusMind (<code>tg-study-rag</code>)</strong> turns saved study-group Telegram conversations into a searchable knowledge base — combining an async FastAPI backend, PostgreSQL 16 persistence, an in-memory vector store, optional OpenRouter-backed RAG answers, a React 19/Vite frontend, and a zero-dependency offline search CLI.
 </p>
 
 <p align="center">
   <img src="./assets/divider.svg" alt="" width="100%" />
 </p>
 
-## Offline search CLI
+## Offline Search CLI Showcase
 
-Run a one-shot query from the repository root:
+<p align="center">
+  <img src="./assets/cli-demo.svg" alt="CampusMind offline search_cli.py terminal session on bundled English corpus" width="100%" />
+</p>
 
-```console
-$ python scripts/search_cli.py --query "project proposal" --filter category=deadlines --limit 1
-Query: project proposal
-Filters: category=deadlines
-Hits: 1
+<p align="center">
+  <em>Real captured execution of <code>scripts/search_cli.py</code> against the bundled 8-chunk English corpus (<code>examples/search_corpus.jsonl</code>) with metadata filtering and 58/58 passing tests.</em>
+</p>
 
-[1] cs101-deadline (score: 1.2500)
-    The final project proposal for CS 101 is due on Friday, December 12 at 23:59. Submit the PDF through the course portal a...
-    category: deadlines
-    chat_id: study-group-cs101
-    is_useful: true
-    message_ids: 101, 104
+<p align="center">
+  <img src="./assets/divider.svg" alt="" width="100%" />
+</p>
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    TG["Telegram Ingestion (Telethon Sync)"] --> DB["PostgreSQL 16 (asyncpg + Alembic)"]
+    DB --> CHUNK["TextChunker & Hash Embeddings"]
+    CHUNK --> VEC["Process-Local Vector Store (In-Memory)"]
+    VEC --> RAG["RAG Service (Context + OpenRouter LLM)"]
+    CORPUS["JSONL Corpus (examples/search_corpus.jsonl)"] --> CLI["Offline Lexical Retriever (scripts/search_cli.py)"]
+    RAG --> API["FastAPI /api/v1 & React 19 Vite UI"]
+    CLI --> TERM["Zero-Key Terminal Output & REPL"]
 ```
 
-This output was captured from the bundled English corpus at `examples/search_corpus.jsonl`. Preview text is truncated by default; add `--full` to print complete chunks.
+- **Backend pipeline (`app/`):** Telethon ingests chat history into PostgreSQL (`app/db/`, `alembic/`). `RAGService` chunks stored messages, embeds text via the configured provider, indexes chunks into the process-local vector store, and queries OpenRouter via the configured LLM provider.
+- **Offline CLI (`scripts/search_cli.py`):** Uses Python's standard library only — zero database, Telegram session, `.env`, or LLM keys needed. Note that the offline CLI performs deterministic **lexical demonstration ranking** (unique query-token coverage + contiguous phrase bonus), distinct from the backend's vector store.
 
-### Options
+<p align="center">
+  <img src="./assets/divider.svg" alt="" width="100%" />
+</p>
 
-| Option | Behavior |
-| --- | --- |
-| `--query TEXT` | Run one non-interactive search. Repeat the option for multiple result sections. |
-| `--interactive` | Start the offline REPL. `quit`, `exit`, EOF, and Ctrl+C end the session cleanly. |
-| `--filter KEY=VALUE` | Require case-insensitive metadata equality. Repeat for AND semantics; list metadata uses membership matching. |
-| `--corpus PATH` | Read a different JSONL corpus instead of the bundled demo. |
-| `--limit N` | Return at most `N` hits; `N` must be a positive integer. |
-| `--min-score SCORE` | Apply an inclusive, finite, nonnegative lexical score threshold. |
-| `--full` | Disable text-preview truncation. |
-| `--dry-run` | Load, validate, and filter the corpus, print configuration and row counts, then exit without reading stdin. |
+## Deep-Dives
 
-Exactly one of `--query`, `--interactive`, or `--dry-run` is required. Invalid arguments, corpus errors, and filters that exclude every row return exit status `2`. A valid query with no lexical hits prints `No matching chunks.` and returns `0`.
+<details>
+<summary><strong>Sample JSONL Corpus Records &amp; Ranking Rules</strong></summary>
 
-### Interactive commands
-
-Start the REPL with `python scripts/search_cli.py --interactive`, then enter query text or a command:
-
-| Command | Behavior |
-| --- | --- |
-| `filter KEY=VALUE` | Add or replace a metadata filter. |
-| `filter` | Show active filters. |
-| `filter clear` | Remove all filters. |
-| `limit N` | Change the result limit. |
-| `full` | Toggle complete chunk text. |
-| `help` | Show the command reference. |
-| `quit` or `exit` | Leave the REPL. |
-
-For example, `filter category=deadlines` restricts subsequent queries to deadline chunks until the filter is replaced or cleared.
-
-### Corpus format and ranking
-
-Each nonblank JSONL line must be an object with a unique, nonempty string `id` and a nonempty string `text`. Additional fields become displayable, filterable metadata:
+Each nonblank line in `examples/search_corpus.jsonl` (8 demo records) is a JSON object with unique nonempty string `id` and `text`, plus arbitrary filterable metadata fields:
 
 ```json
-{"id":"cs101-deadline","text":"The project proposal is due Friday.","category":"deadlines","message_ids":[101,104]}
+{"id": "cs101-deadline", "text": "The final project proposal for CS 101 is due on Friday, December 12 at 23:59. Submit the PDF through the course portal and keep the repository link in the comments.", "chat_id": "study-group-cs101", "category": "deadlines", "is_useful": true, "message_ids": [101, 104]}
+{"id": "cs101-office-hours", "text": "Professor Lee moved office hours to Tuesday and Thursday from 14:00 to 15:30 in Room 4B. Bring specific questions about the lab assignment.", "chat_id": "study-group-cs101", "category": "course-logistics", "is_useful": true, "message_ids": [118, 119, 124]}
+{"id": "calculus-review-session", "text": "The calculus review session will cover integration by parts and improper integrals. Practice problems are posted in the shared drive, and solutions appear after the session.", "chat_id": "math-review", "category": "exam-prep", "is_useful": true, "message_ids": [55, 58]}
 ```
 
-The CLI ranks unique query-token coverage case-insensitively and adds a `0.25` bonus for an exact contiguous multi-token phrase. Ties use ascending chunk IDs. This is deterministic **lexical demonstration ranking**, not the application's vector retrieval and not a semantic-search benchmark. Dry-run mode validates and filters only; it does not call an embedding model or any external service.
+- **Lexical scoring:** `matched_unique_tokens / total_unique_query_tokens`, plus `+0.25` when the full multi-token sequence appears contiguously (`1.2500` maximum). Ties break on ascending `id`.
+- **Vector / hidden keys:** Payload fields such as `embedding`, `dense_vector`, `sparse_vector`, `vector_id`, and `score` are hidden from terminal previews automatically.
 
-<p align="center">
-  <img src="./assets/divider.svg" alt="" width="100%" />
-</p>
+</details>
 
-## Application architecture
+<details>
+<summary><strong>Filter Combinations &amp; Interactive REPL Commands</strong></summary>
 
-- `app/api/`: FastAPI routes and dependency wiring.
-- `app/services/`: ingestion, chunking, and RAG orchestration.
-- `app/providers/`: Telegram, deterministic hash embeddings, in-memory vectors, and the OpenRouter-compatible LLM provider.
-- `app/db/` and `alembic/`: SQLAlchemy models, sessions, and migrations.
-- `frontend/`: React 19 and Vite single-page application.
-- `scripts/search_cli.py`: independent standard-library offline CLI; it does not import application configuration, database, Telegram, or LLM modules.
+Repeatable `--filter KEY=VALUE` flags combine with **AND** semantics and compare case-insensitively against scalar values and list elements (`is_useful=true`, `message_ids=104`):
 
-### Backend API
+```bash
+# Single metadata filter + top hit
+python scripts/search_cli.py --query "project proposal" --filter category=deadlines --limit 1
+
+# Multi-filter AND query (chat_id + boolean metadata + list membership)
+python scripts/search_cli.py --query "office hours" --filter chat_id=study-group-cs101 --filter is_useful=true --filter message_ids=119 --full
+
+# Score threshold + corpus validation dry-run
+python scripts/search_cli.py --query "scholarship" --min-score 0.5
+python scripts/search_cli.py --dry-run
+```
+
+### Interactive REPL (`python scripts/search_cli.py --interactive`)
+
+| Command | Behavior |
+| :--- | :--- |
+| `filter KEY=VALUE` | Add or replace a metadata filter. |
+| `filter` | Display active metadata filters. |
+| `filter clear` | Clear all active filters. |
+| `limit N` | Update the maximum number of hits returned. |
+| `full` | Toggle complete chunk text vs 120-char preview truncation. |
+| `help` | Print REPL command help. |
+| `quit` / `exit` | Exit cleanly (`EOF` and `Ctrl+C` also exit with code `0`). |
+
+</details>
+
+<details>
+<summary><strong>Full CLI Option Reference</strong></summary>
+
+| Option | Behavior |
+| :--- | :--- |
+| `--query TEXT` | Run a non-interactive lexical query (repeatable for multiple query sections). |
+| `--interactive` | Launch the offline interactive REPL. |
+| `--filter KEY=VALUE` | Case-insensitive metadata equality (list values match any element). Repeatable for AND semantics; duplicate keys rejected. |
+| `--corpus PATH` | Load a custom JSONL corpus instead of `examples/search_corpus.jsonl`. |
+| `--limit N` | Return at most `N` hits (positive integer, default `3`). |
+| `--min-score SCORE` | Inclusive finite nonnegative score threshold (default `0.0`). |
+| `--full` | Print complete chunk text without truncation. |
+| `--dry-run` | Validate schema and apply filters, print counts/configuration, and exit without reading stdin. |
+
+Exactly one mode (`--query`, `--interactive`, or `--dry-run`) is required. Invalid arguments, bad corpus rows, or filters matching zero rows exit with code `2`. A valid query with zero lexical hits prints `No matching chunks.` and exits with code `0`.
+
+</details>
+
+<details>
+<summary><strong>Backend API, Configuration &amp; Verification Suite</strong></summary>
+
+### FastAPI Endpoints (`app/api/v1/`)
 
 | Route | Purpose |
-| --- | --- |
-| `GET /api/v1/health` | Check API and database connectivity. |
-| `POST /api/v1/ingest/telegram/sync?chat_id=...` | Synchronize Telegram history into PostgreSQL. |
-| `POST /api/v1/search/index/{chat_id}` | Chunk a stored chat and index it into the process-local vector store. |
-| `GET /api/v1/search/query?q=...&limit=3` | Search indexed chunks (`limit` is `1`–`10`). |
-| `POST /api/v1/ask?question=...` | Generate an answer from retrieved context through the configured LLM provider. |
+| :--- | :--- |
+| `GET /api/v1/health` | Verify API and PostgreSQL database connectivity. |
+| `POST /api/v1/ingest/telegram/sync?chat_id=...` | Synchronize Telegram chat history into PostgreSQL. |
+| `POST /api/v1/search/index/{chat_id}` | Chunk stored messages and upsert embeddings into the in-memory vector store. |
+| `GET /api/v1/search/query?q=...&limit=3` | Retrieve top matching chunks (`limit` `1–10`). |
+| `POST /api/v1/ask?question=...` | Generate grounded answers from retrieved context via OpenRouter (`GEMINI_API_KEY` config field). |
 
-The vector store is in memory: restart the backend or reindex after process state is cleared. The current embedding provider is a deterministic hash-based development implementation, not a production semantic embedding model.
+### Environment Variables (`.env`)
 
-## Run the application
+- `DATABASE_URL` (required for backend API/Alembic)
+- `GEMINI_API_KEY` (OpenRouter API key setting used by the RAG dependency)
+- `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_SESSION_NAME` (Telegram ingestion)
 
-### 1. Configure the backend
+*Never commit `.env`, `*.session*`, or token files.*
 
-Python `3.12` or newer and PostgreSQL are required.
-
-```bash
-python -m venv .venv
-# Activate .venv using your platform's standard command.
-pip install -e ".[dev]"
-docker compose up -d
-cp .env.example .env
-# Set DATABASE_URL and any provider credentials you use in .env.
-alembic upgrade head
-uvicorn app.main:app --reload
-```
-
-The API is available at `http://127.0.0.1:8000`; interactive OpenAPI documentation is at `http://127.0.0.1:8000/docs`.
-
-Configuration notes:
-
-- `DATABASE_URL` is mandatory for application settings and database-backed routes.
-- `GEMINI_API_KEY` is the existing setting name for the provider that calls OpenRouter. The current RAG dependency constructs this provider; there is no automatic dummy-LLM fallback.
-- `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, and `TELEGRAM_SESSION_NAME` are used for Telegram synchronization.
-- The offline CLI reads none of these variables and never reads `.env`.
-
-### 2. Run the frontend
+### Verification Commands
 
 ```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Vite serves the development UI at `http://127.0.0.1:5173`. Build the production bundle with `npm run build`.
-
-<p align="center">
-  <img src="./assets/divider.svg" alt="" width="100%" />
-</p>
-
-## Verification
-
-```bash
-python -m pytest -q
+python -m pytest -q                              # 58 passed, 26 subtests passed
 python -m compileall -q app scripts alembic
-python scripts/eval_retrieval.py
+python scripts/eval_retrieval.py                  # requires DATABASE_URL in env
 python scripts/search_cli.py --dry-run
 cd frontend && npm ci && npm run build
 ```
 
-For retrieval evaluation, run `python scripts/eval_retrieval.py` with a valid `DATABASE_URL` setting if importing application configuration requires it; the script's built-in evaluation corpus remains separate from the new offline CLI demo data.
+</details>
 
-Never commit `.env`, `.env.*` variants other than `.env.example`, `*.session*`, token files, or generated environment contents. These rules are enforced by `.gitignore`; always review staged filenames before committing.
+<p align="center">
+  <img src="./assets/divider.svg" alt="" width="100%" />
+</p>
+
+## Quick Start
+
+```bash
+# 1. Zero-key offline CLI demo (no PostgreSQL or API keys required)
+python scripts/search_cli.py --query "project proposal" --filter category=deadlines --limit 1
+
+# 2. Full backend + PostgreSQL + React UI
+python -m venv .venv && .venv\Scripts\activate   # or source .venv/bin/activate
+pip install -e ".[dev]"
+docker compose up -d && cp .env.example .env
+alembic upgrade head && uvicorn app.main:app --reload
+cd frontend && npm ci && npm run dev
+```
+
+MIT License · See [`LICENSE`](LICENSE) · Author: **Radim** ([`@fawk-qp`](https://github.com/fawk-qp))
