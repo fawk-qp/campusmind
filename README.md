@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.12%2B-242933?style=flat-square&labelColor=0D1117&logo=python&logoColor=F2F4F8" alt="Python 3.12+" />
-  <img src="https://img.shields.io/badge/FastAPI-asyncpg-161B22?style=flat-square&labelColor=0D1117&logo=fastapi&logoColor=F2F4F8" alt="FastAPI + asyncpg" />
-  <img src="https://img.shields.io/badge/PostgreSQL-Alembic-161B22?style=flat-square&labelColor=0D1117&logo=postgresql&logoColor=F2F4F8" alt="PostgreSQL 16 + Alembic" />
-  <img src="https://img.shields.io/badge/React%2019-Vite-161B22?style=flat-square&labelColor=0D1117&logo=react&logoColor=F2F4F8" alt="React 19 + Vite" />
-  <img src="https://img.shields.io/badge/CLI-Offline-242933?style=flat-square&labelColor=0D1117" alt="Offline CLI" />
-  <img src="https://img.shields.io/badge/License-MIT-161B22?style=flat-square&labelColor=0D1117" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Python-3.12%2B-141A24?style=flat-square&labelColor=0B0E14&logo=python&logoColor=F2F4F8" alt="Python 3.12+" />
+  <img src="https://img.shields.io/badge/FastAPI-asyncpg-141A24?style=flat-square&labelColor=0B0E14&logo=fastapi&logoColor=F2F4F8" alt="FastAPI + asyncpg" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Alembic-141A24?style=flat-square&labelColor=0B0E14&logo=postgresql&logoColor=F2F4F8" alt="PostgreSQL 16 + Alembic" />
+  <img src="https://img.shields.io/badge/React%2019-Vite-141A24?style=flat-square&labelColor=0B0E14&logo=react&logoColor=F2F4F8" alt="React 19 + Vite" />
+  <img src="https://img.shields.io/badge/CLI-Offline-141A24?style=flat-square&labelColor=0B0E14" alt="Offline CLI" />
+  <img src="https://img.shields.io/badge/License-MIT-141A24?style=flat-square&labelColor=0B0E14" alt="MIT License" />
 </p>
 
 <p align="center">
