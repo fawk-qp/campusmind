@@ -3,32 +3,38 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fawk-qp/campusmind/ci.yml?branch=master&style=flat-square&label=CI&labelColor=0D1117&color=161B22" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Python-3.12%2B-242933?style=flat-square&labelColor=0D1117&logo=python&logoColor=F2F4F8" alt="Python 3.12+" />
   <img src="https://img.shields.io/badge/FastAPI-asyncpg-161B22?style=flat-square&labelColor=0D1117&logo=fastapi&logoColor=F2F4F8" alt="FastAPI + asyncpg" />
   <img src="https://img.shields.io/badge/PostgreSQL-Alembic-161B22?style=flat-square&labelColor=0D1117&logo=postgresql&logoColor=F2F4F8" alt="PostgreSQL 16 + Alembic" />
   <img src="https://img.shields.io/badge/React%2019-Vite-161B22?style=flat-square&labelColor=0D1117&logo=react&logoColor=F2F4F8" alt="React 19 + Vite" />
-  <img src="https://img.shields.io/badge/Offline%20CLI-58%20Pytest-242933?style=flat-square&labelColor=0D1117" alt="Offline CLI + 58 Pytest" />
+  <img src="https://img.shields.io/badge/CLI-Offline-242933?style=flat-square&labelColor=0D1117" alt="Offline CLI" />
   <img src="https://img.shields.io/badge/License-MIT-161B22?style=flat-square&labelColor=0D1117" alt="MIT License" />
 </p>
 
 <p align="center">
-  <strong>CampusMind (<code>tg-study-rag</code>)</strong> turns saved study-group Telegram conversations into a searchable knowledge base — combining an async FastAPI backend, PostgreSQL 16 persistence, an in-memory vector store, optional OpenRouter-backed RAG answers, a React 19/Vite frontend, and a zero-dependency offline search CLI.
+  <strong>CampusMind</strong> lets you search saved Telegram study-group chats and ask questions about past discussions.
 </p>
 
-<p align="center">
-  <img src="./assets/divider.svg" alt="" width="100%" />
-</p>
+## Offline search demo
 
-## Offline Search CLI Showcase
+From the repository root, search the bundled sample messages with Python. No database or API keys are needed.
 
-<p align="center">
-  <img src="./assets/cli-demo.svg" alt="CampusMind offline search_cli.py terminal session on bundled English corpus" width="100%" />
-</p>
+```bash
+python scripts/search_cli.py --query "project proposal" --filter category=deadlines --limit 1
+```
 
-<p align="center">
-  <em>Real captured execution of <code>scripts/search_cli.py</code> against the bundled 8-chunk English corpus (<code>examples/search_corpus.jsonl</code>) with metadata filtering and 58/58 passing tests.</em>
-</p>
+```text
+Query: project proposal
+Filters: category=deadlines
+Hits: 1
+
+[1] cs101-deadline (score: 1.2500)
+    The final project proposal for CS 101 is due on Friday, December 12 at 23:59. Submit the PDF through the course portal a...
+    category: deadlines
+    chat_id: study-group-cs101
+    is_useful: true
+    message_ids: 101, 104
+```
 
 <p align="center">
   <img src="./assets/divider.svg" alt="" width="100%" />
@@ -144,8 +150,10 @@ Exactly one mode (`--query`, `--interactive`, or `--dry-run`) is required. Inval
 
 ### Verification Commands
 
+Local backend result: `58 passed, 26 subtests passed`. See the [GitHub Actions CI workflow](https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml) for backend and frontend runs.
+
 ```bash
-python -m pytest -q                              # 58 passed, 26 subtests passed
+python -m pytest -q
 python -m compileall -q app scripts alembic
 python scripts/eval_retrieval.py                  # requires DATABASE_URL in env
 python scripts/search_cli.py --dry-run
