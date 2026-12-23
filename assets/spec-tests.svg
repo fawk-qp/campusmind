@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="138" height="26" viewBox="0 0 138 26" role="img"><title>Pytest: 58 Pass</title>
+<rect x="0.5" y="0.5" width="137" height="25" stroke="#343E4C" fill="#121720" rx="2"/>
+<rect x="1" y="1" width="65" height="24" fill="#0B0E14" rx="1"/>
+<path d="M66 1V25" stroke="#46505F" stroke-width="1" fill="none"/>
+<text x="33" y="17" text-anchor="middle" fill="#A3AAB7" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="11" letter-spacing="1">PYTEST</text>
+<text x="102" y="17" text-anchor="middle" fill="#E7E2D8" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="12" letter-spacing="0">58 Pass</text></svg>

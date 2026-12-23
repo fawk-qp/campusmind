@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="26" viewBox="0 0 220 26" role="img"><title>Backend: FastAPI + asyncpg</title>
+<rect x="0.5" y="0.5" width="219" height="25" stroke="#343E4C" fill="#121720" rx="2"/>
+<rect x="1" y="1" width="73" height="24" fill="#0B0E14" rx="1"/>
+<path d="M74 1V25" stroke="#46505F" stroke-width="1" fill="none"/>
+<text x="37" y="17" text-anchor="middle" fill="#A3AAB7" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="11" letter-spacing="1">BACKEND</text>
+<text x="147" y="17" text-anchor="middle" fill="#E7E2D8" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="12" letter-spacing="0">FastAPI + asyncpg</text></svg>

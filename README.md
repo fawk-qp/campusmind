@@ -1,15 +1,24 @@
 <p align="center">
-  <img src="./assets/banner.svg" alt="CampusMind — Async Telegram RAG Knowledge Platform" width="100%" />
+  <img src="./assets/banner.svg" alt="campusmind — Async Telegram RAG Knowledge Platform" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.12%2B-141A24?style=flat-square&labelColor=0B0E14&logo=python&logoColor=F2F4F8" alt="Python 3.12+" />
-  <img src="https://img.shields.io/badge/FastAPI-asyncpg-141A24?style=flat-square&labelColor=0B0E14&logo=fastapi&logoColor=F2F4F8" alt="FastAPI + asyncpg" />
-  <img src="https://img.shields.io/badge/PostgreSQL-Alembic-141A24?style=flat-square&labelColor=0B0E14&logo=postgresql&logoColor=F2F4F8" alt="PostgreSQL 16 + Alembic" />
-  <img src="https://img.shields.io/badge/React%2019-Vite-141A24?style=flat-square&labelColor=0B0E14&logo=react&logoColor=F2F4F8" alt="React 19 + Vite" />
-  <img src="https://img.shields.io/badge/CLI-Offline-141A24?style=flat-square&labelColor=0B0E14" alt="Offline CLI" />
-  <img src="https://img.shields.io/badge/License-MIT-141A24?style=flat-square&labelColor=0B0E14" alt="MIT License" />
+  <a href="https://github.com/fawk-qp"><img src="./assets/nav-profile.svg" alt="fawk-qp" /></a>
+  <a href="#offline-search-demo"><img src="./assets/nav-demo.svg" alt="Offline Demo" /></a>
+  <a href="#system-architecture"><img src="./assets/nav-architecture.svg" alt="Architecture" /></a>
+  <a href="#deep-dives"><img src="./assets/nav-deep-dives.svg" alt="Deep-Dives" /></a>
+  <a href="#quick-start"><img src="./assets/nav-quickstart.svg" alt="Quick Start" /></a>
+  <a href="https://github.com/fawk-qp/campusmind/actions/workflows/ci.yml"><img src="./assets/nav-ci.svg" alt="CI Workflow" /></a>
 </p>
+
+<p align="center">
+  <img src="./assets/spec-backend.svg" alt="Backend: FastAPI + asyncpg" />
+  <img src="./assets/spec-db.svg" alt="Storage: PostgreSQL + Alembic" />
+  <img src="./assets/spec-tests.svg" alt="Pytest: 58 Pass" />
+  <img src="./assets/spec-cli.svg" alt="CLI: Zero-Key Offline" />
+</p>
+
+<p align="center"><img src="./assets/divider.svg" width="400" alt="" /></p>
 
 <p align="center">
   <strong>CampusMind</strong> lets you search saved Telegram study-group chats and ask questions about past discussions.
@@ -36,9 +45,7 @@ Hits: 1
     message_ids: 101, 104
 ```
 
-<p align="center">
-  <img src="./assets/divider.svg" alt="" width="100%" />
-</p>
+<p align="center"><img src="./assets/divider.svg" width="400" alt="" /></p>
 
 ## System Architecture
 
@@ -56,9 +63,7 @@ flowchart LR
 - **Backend pipeline (`app/`):** Telethon ingests chat history into PostgreSQL (`app/db/`, `alembic/`). `RAGService` chunks stored messages, embeds text via the configured provider, indexes chunks into the process-local vector store, and queries OpenRouter via the configured LLM provider.
 - **Offline CLI (`scripts/search_cli.py`):** Uses Python's standard library only — zero database, Telegram session, `.env`, or LLM keys needed. Note that the offline CLI performs deterministic **lexical demonstration ranking** (unique query-token coverage + contiguous phrase bonus), distinct from the backend's vector store.
 
-<p align="center">
-  <img src="./assets/divider.svg" alt="" width="100%" />
-</p>
+<p align="center"><img src="./assets/divider.svg" width="400" alt="" /></p>
 
 ## Deep-Dives
 
@@ -162,9 +167,7 @@ cd frontend && npm ci && npm run build
 
 </details>
 
-<p align="center">
-  <img src="./assets/divider.svg" alt="" width="100%" />
-</p>
+<p align="center"><img src="./assets/divider.svg" width="400" alt="" /></p>
 
 ## Quick Start
 
@@ -180,4 +183,9 @@ alembic upgrade head && uvicorn app.main:app --reload
 cd frontend && npm ci && npm run dev
 ```
 
-MIT License · See [`LICENSE`](LICENSE) · Author: **Radim** ([`@fawk-qp`](https://github.com/fawk-qp))
+<p align="center"><img src="./assets/divider.svg" width="400" alt="" /></p>
+
+<p align="center">
+  <a href="https://github.com/fawk-qp"><img src="./assets/nav-profile.svg" alt="fawk-qp" /></a>
+  <a href="LICENSE"><img src="./assets/nav-license.svg" alt="MIT License" /></a>
+</p>
